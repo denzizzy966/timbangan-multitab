@@ -1,0 +1,7 @@
+services:
+  timbangan:
+    build: .
+    ports:
+      # Hanya untuk komputer ini: Web Serial API butuh localhost atau HTTPS
+      - "127.0.0.1:8000:80"
+    restart: unless-stopped

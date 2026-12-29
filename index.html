@@ -19,6 +19,13 @@
             overflow-y: auto;
             font-size: 0.8rem;
         }
+        #rawData {
+            height: 200px;
+            overflow-y: auto;
+            font-size: 0.8rem;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
     </style>
 </head>
 <body class="bg-light">
@@ -29,7 +36,8 @@
             <div class="card-body">
                 <h5 class="card-title" id="status">Status: Tidak Terhubung</h5>
                 <p class="card-text" id="portInfo">Port: -</p>
-                <div class="weight-display text-center my-4" id="weight">0.00 kg</div>
+                <div class="weight-display text-center mt-4" id="weight">0.00 kg</div>
+                <div class="text-center text-muted mb-4" id="stability"></div>
                 <div class="d-grid gap-2">
                     <button class="btn btn-primary" id="connectButton">
                         <i class="fas fa-plug"></i> Hubungkan Timbangan
@@ -37,6 +45,114 @@
                     <button class="btn btn-secondary" id="readButton" disabled>
                         <i class="fas fa-sync"></i> Baca Berat
                     </button>
+                    <button class="btn btn-outline-secondary" id="changePortButton">
+                        <i class="fas fa-exchange-alt"></i> Ganti Port
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Kartu pengaturan -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="card-title"><i class="fas fa-cog"></i> Pengaturan</h5>
+                <button class="btn btn-success" id="detectButton">
+                    <i class="fas fa-search"></i> Deteksi Otomatis
+                </button>
+                <p class="mt-2" id="detectStatus">Mencari baud rate dan parity. Pastikan timbangan menyala dan sedang mengirim data.</p>
+                <form id="settingsForm" autocomplete="off">
+                    <h6>Koneksi serial</h6>
+                    <div class="row g-3 mb-4">
+                        <div class="col-6 col-md-4">
+                            <label class="form-label" for="baudRate">Baud rate</label>
+                            <input class="form-control" id="baudRate" name="baudRate" type="number" min="1" list="baudRates"><datalist id="baudRates"><option value="1200"></option><option value="2400"></option><option value="4800"></option><option value="9600"></option><option value="19200"></option><option value="38400"></option><option value="57600"></option><option value="115200"></option></datalist>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <label class="form-label" for="dataBits">Data bits</label>
+                            <select class="form-select" id="dataBits" name="dataBits"><option value="8">8</option><option value="7">7</option></select>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <label class="form-label" for="parity">Parity</label>
+                            <select class="form-select" id="parity" name="parity"><option value="none">None</option><option value="even">Even</option><option value="odd">Odd</option></select>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <label class="form-label" for="stopBits">Stop bits</label>
+                            <select class="form-select" id="stopBits" name="stopBits"><option value="1">1</option><option value="2">2</option></select>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <label class="form-label" for="flowControl">Flow control</label>
+                            <select class="form-select" id="flowControl" name="flowControl"><option value="none">None</option><option value="hardware">Hardware (RTS/CTS)</option></select>
+                        </div>
+                    </div>
+                    <h6>Format data</h6>
+                    <div class="row g-3 mb-4">
+                        <div class="col-6 col-md-4">
+                            <label class="form-label" for="decimal">Tanda desimal</label>
+                            <select class="form-select" id="decimal" name="decimal"><option value=".">Titik (1.25)</option><option value=",">Koma (1,25)</option></select>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <label class="form-label" for="divisor">Pembagi</label>
+                            <select class="form-select" id="divisor" name="divisor"><option value="1">Tidak dibagi</option><option value="10">10</option><option value="100">100</option><option value="1000">1000</option><option value="10000">10000</option></select>
+                            <div class="form-text">1000 mengubah 001250 menjadi 1.250</div>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <label class="form-label" for="unit">Satuan</label>
+                            <select class="form-select" id="unit" name="unit"><option value="">Otomatis</option><option value="kg">kg</option><option value="g">g</option><option value="mg">mg</option><option value="t">t</option><option value="lb">lb</option><option value="oz">oz</option></select>
+                            <div class="form-text">Hanya label, tidak mengonversi angka</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="delimiter">Pemisah baris</label>
+                            <input class="form-control" id="delimiter" name="delimiter" placeholder="Otomatis (CR, LF, ETX)">
+                            <div class="form-text">Contoh: <code>=</code> atau <code>\r\n</code> atau <code>\x03</code></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="pattern">Pola regex</label>
+                            <input class="form-control" id="pattern" name="pattern" placeholder="Otomatis">
+                            <div class="form-text">Grup pertama berisi angka, contoh: <code>GS,\s*([+-]?\s*[\d.]+)</code></div>
+                        </div>
+                        <div class="col-md-6"><div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="reverse" name="reverse">
+                            <label class="form-check-label" for="reverse">Balik urutan karakter (052.10 menjadi 01.250)</label>
+                        </div></div>
+                    </div>
+                    <h6>Permintaan data dan pencatatan</h6>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="command">Perintah minta data</label>
+                            <input class="form-control" id="command" name="command" placeholder="Kosong = timbangan mengirim sendiri">
+                            <div class="form-text">Contoh: <code>P\r\n</code>, <code>W\r\n</code>, <code>\x05</code>. Lihat manual timbangan.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="interval">Ulangi perintah setiap (ms)</label>
+                            <input class="form-control" id="interval" name="interval" type="number" min="0" step="100">
+                            <div class="form-text">0 = hanya saat tombol Baca Berat diklik</div>
+                        </div>
+                        <div class="col-md-6"><div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="autoRecord" name="autoRecord">
+                            <label class="form-check-label" for="autoRecord">Catat otomatis setiap berat berubah</label>
+                        </div></div>
+                        <div class="col-md-6"><div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="keepAlive" name="keepAlive">
+                            <label class="form-check-label" for="keepAlive">Tetap terhubung saat pindah tab atau jendela</label>
+                        </div></div>
+                    </div>
+                </form>
+                <button class="btn btn-sm btn-outline-secondary mt-3" id="resetButton">Kembalikan ke awal</button>
+            </div>
+        </div>
+
+        <!-- Kartu data mentah untuk pengujian -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="card-title"><i class="fas fa-stream"></i> Data Mentah</h5>
+                <p class="mb-1">Baris terakhir: <code id="lastLine">-</code></p>
+                <p>Hasil baca: <strong id="parseResult">-</strong></p>
+                <pre id="rawData" class="bg-dark text-light p-2 rounded"></pre>
+                <button class="btn btn-sm btn-outline-secondary" id="copyRawButton">Salin</button>
+                <button class="btn btn-sm btn-outline-secondary" id="clearRawButton">Bersihkan</button>
+                <div class="form-check form-check-inline ms-2">
+                    <input class="form-check-input" type="checkbox" id="pauseRaw">
+                    <label class="form-check-label" for="pauseRaw">Jeda tampilan</label>
                 </div>
             </div>
         </div>
@@ -73,122 +189,6 @@
 
     <!-- Bootstrap Bundle with Popper -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script type="module">
-        import ScaleConnection from './scale-connection.js';
-
-        // Variabel global
-        let scaleConnection; // Objek koneksi timbangan
-        let weightHistory = JSON.parse(localStorage.getItem('weightHistory')) || []; // Riwayat berat dari localStorage atau array kosong
-        let isInitialized = false; // Flag untuk menandai apakah timbangan sudah diinisialisasi
-
-        // Fungsi untuk menambahkan pesan ke log
-        function log(message) {
-            const logContainer = document.getElementById('logContainer');
-            const logEntry = document.createElement('div');
-            logEntry.textContent = `${new Date().toLocaleTimeString()} - ${message}`;
-            logContainer.insertBefore(logEntry, logContainer.firstChild);
-            console.log(message);
-        }
-
-        // Fungsi untuk memperbarui UI berdasarkan status koneksi
-        function updateUI(connected) {
-            document.getElementById('status').textContent = connected ? 'Status: Terhubung' : 'Status: Tidak Terhubung';
-            document.getElementById('readButton').disabled = !connected;
-            const portInfo = scaleConnection ? scaleConnection.getPortInfo() : null;
-            document.getElementById('portInfo').textContent = portInfo ? 
-                `Port: VendorID: ${portInfo.usbVendorId}, ProductID: ${portInfo.usbProductId}` : 
-                'Port: -';
-        }
-
-        // Fungsi untuk menambahkan pembacaan berat ke riwayat
-        function addWeightToHistory(weight) {
-            const now = new Date();
-            const timeString = now.toLocaleTimeString();
-            weightHistory.unshift({ time: timeString, weight: weight });
-            if (weightHistory.length > 10) weightHistory.pop(); // Batasi riwayat hingga 10 entri
-            updateWeightHistoryDisplay();
-            localStorage.setItem('weightHistory', JSON.stringify(weightHistory));
-        }
-
-        // Fungsi untuk memperbarui tampilan riwayat berat
-        function updateWeightHistoryDisplay() {
-            const historyElement = document.getElementById('weightHistory');
-            historyElement.innerHTML = weightHistory.map((entry, index) => `
-                <tr>
-                    <td>${index + 1}</td>
-                    <td>${entry.time}</td>
-                    <td>${entry.weight} kg</td>
-                </tr>
-            `).join('');
-        }
-
-        // Fungsi utama untuk menginisialisasi dan menghubungkan timbangan
-        async function initializeScale() {
-            if (isInitialized) {
-                log('Timbangan sudah diinisialisasi');
-                return;
-            }
-
-            log('Memulai inisialisasi timbangan');
-            if (!scaleConnection) {
-                scaleConnection = new ScaleConnection();
-            }
-            try {
-                await scaleConnection.connect();
-                updateUI(true);
-                log('Koneksi berhasil, memulai pembacaan');
-                isInitialized = true;
-                scaleConnection.startReading((weight) => {
-                    document.getElementById('weight').textContent = weight + ' kg';
-                    addWeightToHistory(weight);
-                });
-            } catch (error) {
-                log(`Error saat menghubungkan: ${error.message}`);
-                updateUI(false);
-                isInitialized = false;
-            }
-        }
-
-        // Event listener untuk tombol hubungkan
-        document.getElementById('connectButton').addEventListener('click', initializeScale);
-
-        // Event listener untuk tombol baca berat (untuk implementasi manual jika diperlukan)
-        document.getElementById('readButton').addEventListener('click', () => {
-            log('Membaca berat (fungsi manual)');
-            // Implementasi pembacaan berat manual jika diperlukan
-        });
-
-        // Event listener saat halaman dimuat
-        window.addEventListener('load', () => {
-            log('Halaman dimuat');
-            updateWeightHistoryDisplay();
-            initializeScale(); // Mencoba koneksi otomatis saat halaman dimuat
-        });
-
-        // Event listener saat tab menjadi aktif
-        window.addEventListener('focus', async () => {
-            log('Tab aktif kembali');
-            if (!isInitialized || (scaleConnection && !scaleConnection.isConnected)) {
-                await initializeScale(); // Mencoba menghubungkan kembali jika tidak terhubung
-            }
-        });
-
-        // Event listener saat tab menjadi tidak aktif
-        window.addEventListener('blur', () => {
-            log('Tab tidak aktif');
-            if (scaleConnection && scaleConnection.isConnected) {
-                scaleConnection.close(); // Menutup koneksi saat tab tidak aktif
-                isInitialized = false;
-            }
-        });
-
-        // Event listener sebelum halaman ditutup
-        window.addEventListener('beforeunload', () => {
-            log('Halaman akan ditutup');
-            if (scaleConnection) {
-                scaleConnection.close();
-            }
-        });
-    </script>
+    <script type="module" src="app.js"></script>
 </body>
 </html>

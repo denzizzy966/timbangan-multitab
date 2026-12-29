@@ -127,6 +127,19 @@ Contoh ini mendemonstrasikan penggunaan dasar dari `ScaleConnection` untuk mengh
 2. Pilih port serial yang sesuai dengan timbangan Anda.
 3. Aplikasi akan mulai membaca data dari timbangan.
 
+### Menguji Timbangan yang Belum Diketahui Pengaturannya
+
+1. Nyalakan timbangan dan pastikan sedang mengirim data.
+2. Klik "Deteksi Otomatis" dan pilih port. Aplikasi mencoba berbagai baud rate dan parity.
+3. Periksa kartu "Data Mentah", lalu sesuaikan "Format data" sampai "Hasil baca" benar.
+4. Jika tidak ada data masuk, isi "Perintah minta data" sesuai manual timbangan, lalu ulangi deteksi.
+
+Pengaturan disimpan otomatis di browser.
+
+### Menjalankan dengan Docker
+
+`docker compose up -d --build`, lalu buka `http://localhost:8000`.
+
 ### Membaca Berat
 
 - Berat akan ditampilkan secara otomatis di layar.
@@ -137,9 +150,15 @@ Contoh ini mendemonstrasikan penggunaan dasar dari `ScaleConnection` untuk mengh
 #### `ScaleConnection` (scale-connection.js)
 
 - `connect()`: Menghubungkan ke timbangan.
-- `startReading(callback)`: Memulai pembacaan data dari timbangan.
+- `startReading(callback)`: Memulai pembacaan; callback menerima satu baris teks utuh dari timbangan.
+- `send(text)`: Mengirim perintah ke timbangan.
+- `detect(options)`: Mencari baud rate dan parity secara otomatis.
 - `close()`: Menutup koneksi timbangan.
 - `getPortInfo()`: Mendapatkan informasi port yang digunakan.
+
+#### Pembaca data (scale-parser.js)
+
+- `parseWeight(line, options)`: Mengambil angka, satuan, dan status stabil dari satu baris data.
 
 #### Utilitas (utils.js)
 
